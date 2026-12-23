@@ -1,0 +1,29 @@
+# Objetos, librerias y ejecutables compilados
+*.o
+*.a
+*.lo
+*.la
+.deps/
+.libs/
+/src/dosbox
+/src/dosbox.exe
+
+# Archivos generados por autotools / configure
+Makefile
+/config.h
+/config.log
+/config.status
+/stamp-h1
+/autom4te.cache/
+
+# Binarios DOS regenerables en tools/
+/tools/*.COM
+/tools/*.OBJ
+/tools/*.EXE
+/tools/*.MAP
+
+# Python y temporales de editor
+__pycache__/
+*.pyc
+*~
+*.swp
