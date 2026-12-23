@@ -1,0 +1,28 @@
+====================================================================
+  DOSBox ISA Lab - Guia Rapida para Estudiantes (Intel 8255A + Proteus)
+====================================================================
+
+1. DESCOMPRIMIR
+   Extrae todo el contenido de este ZIP en una carpeta (ej. C:\dosbox-isa-lab).
+
+2. INSTALAR EL COMPONENTE EN PROTEUS (solo la primera vez)
+   - Entra a la carpeta proteus\
+   - Haz clic derecho en "instalar_proteus.bat" -> "Ejecutar como administrador".
+   - Esto copia EXTBUS8255.DLL y DOSBOX_ISA_LAB.LIB a tu Proteus 8.
+
+3. ARRANCAR DOSBOX ISA LAB
+   - Haz doble clic en "iniciar_dosbox.bat" (en Linux: ./iniciar_dosbox.sh).
+   - DOSBox quedara listo con un Intel 8255A virtual en los puertos 300h..303h
+     escuchando por TCP local en 127.0.0.1:4242.
+
+4. USAR EN PROTEUS
+   - Abre Proteus, presiona 'P' (Pick Devices) y busca: DOSBOX_8255_DB25
+   - Colocalo en tu esquematico, conecta tus LEDs / switches / displays
+     a PA0..PA7, PB0..PB7, PC0..PC7 y dale Play.
+   - En la carpeta ejemplos\ tienes codigos .ASM listos para MASM 5.0 y
+     extbus_monitor.py para ver/inyectar pines sin Proteus.
+
+5. CONFIGURACION AVANZADA (opcional)
+   - Edita "dosbox-isa-lab.conf" en la seccion [extbus] si quieres agregar
+     un segundo 8255A (ej. slot2=8255 base=0x310) o cambiar el puerto TCP.
+====================================================================

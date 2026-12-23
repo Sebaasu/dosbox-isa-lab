@@ -1,0 +1,115 @@
+name: Build & Release DOSBox ISA Lab
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-SDL
+            mingw-w64-i686-SDL_net
+            mingw-w64-i686-libpng
+            mingw-w64-i686-zlib
+            autoconf
+            automake
+            make
+            zip
+
+      - name: Build DOSBox ISA Lab (Win32)
+        run: |
+          ./autogen.sh
+          LDFLAGS="-static-libgcc -static-libstdc++" ./configure
+          make -j4
+
+      - name: Build EXTBUS8255.DLL (Proteus VSM Win32)
+        run: |
+          cd proteus-vsm
+          g++ -shared -O2 -Wall -Wno-write-strings -Wno-delete-non-virtual-dtor \
+            -o EXTBUS8255.DLL extbus8255.cpp \
+            -lws2_32 -static-libgcc -static-libstdc++ -Wl,--add-stdcall-alias
+
+      - name: Package Windows student bundle
+        run: |
+          mkdir -p pkg/dosbox-isa-lab-windows/proteus pkg/dosbox-isa-lab-windows/ejemplos
+          cp src/dosbox.exe pkg/dosbox-isa-lab-windows/
+          ldd src/dosbox.exe | awk '/\/mingw32\/bin\// {print $3}' | sort -u | xargs -r -I{} cp "{}" pkg/dosbox-isa-lab-windows/
+          sed 's/^output=openglnb$/output=surface/' dosbox-isa-lab.conf > pkg/dosbox-isa-lab-windows/dosbox-isa-lab.conf
+          cp dist-files/iniciar_dosbox.bat pkg/dosbox-isa-lab-windows/
+          cp dist-files/LEEME_ESTUDIANTES.txt pkg/dosbox-isa-lab-windows/
+          cp proteus-vsm/EXTBUS8255.DLL proteus-vsm/DOSBOX_ISA_LAB.LIB proteus-vsm/instalar_proteus.bat pkg/dosbox-isa-lab-windows/proteus/
+          cp tools/*.asm tools/extbus_monitor.py pkg/dosbox-isa-lab-windows/ejemplos/
+          cd pkg && zip -r ../dosbox-isa-lab-windows.zip dosbox-isa-lab-windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dosbox-isa-lab-windows
+          path: dosbox-isa-lab-windows.zip
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libsdl1.2-dev libsdl-net1.2-dev libpng-dev zlib1g-dev
+
+      - name: Build DOSBox ISA Lab (Linux)
+        run: |
+          ./autogen.sh
+          ./configure
+          make -j$(nproc)
+
+      - name: Package Linux student bundle
+        run: |
+          mkdir -p pkg/dosbox-isa-lab-linux/proteus pkg/dosbox-isa-lab-linux/tools
+          cp src/dosbox pkg/dosbox-isa-lab-linux/
+          cp dosbox-isa-lab.conf pkg/dosbox-isa-lab-linux/
+          cp dist-files/iniciar_dosbox.sh pkg/dosbox-isa-lab-linux/
+          cp dist-files/LEEME_ESTUDIANTES.txt pkg/dosbox-isa-lab-linux/
+          cp proteus-vsm/EXTBUS8255.DLL proteus-vsm/DOSBOX_ISA_LAB.LIB pkg/dosbox-isa-lab-linux/proteus/
+          cp tools/*.asm tools/*.py pkg/dosbox-isa-lab-linux/tools/
+          tar -czf dosbox-isa-lab-linux.tar.gz -C pkg dosbox-isa-lab-linux
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dosbox-isa-lab-linux
+          path: dosbox-isa-lab-linux.tar.gz
+
+  release:
+    needs: [build-windows, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
+            artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
+            --title "DOSBox ISA Lab $GITHUB_REF_NAME" \
+            --generate-notes
