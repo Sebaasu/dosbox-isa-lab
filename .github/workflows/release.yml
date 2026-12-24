@@ -108,8 +108,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
-            artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
-            --title "DOSBox ISA Lab $GITHUB_REF_NAME" \
-            --generate-notes
+          if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
+              artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
+              --repo "${{ github.repository }}" \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
+              artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
+              --repo "${{ github.repository }}" \
+              --title "DOSBox ISA Lab $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
