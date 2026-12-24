@@ -42,7 +42,7 @@ jobs:
       - name: Build EXTBUS8255.DLL (Proteus VSM Win32)
         run: |
           cd proteus-vsm
-          /mingw32/bin/g++ -shared -O2 -Wall -Wno-write-strings -Wno-delete-non-virtual-dtor \
+          PATH="/mingw32/bin:$PATH" /mingw32/bin/g++ -shared -O2 -Wall -Wno-write-strings -Wno-delete-non-virtual-dtor \
             -o EXTBUS8255.DLL extbus8255.cpp \
             -lws2_32 -static-libgcc -static-libstdc++ -Wl,--add-stdcall-alias
 
