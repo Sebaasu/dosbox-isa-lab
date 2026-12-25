@@ -1,10 +1,15 @@
 @echo off
 setlocal enabledelayedexpansion
 
-echo ============================================================
-echo   Instalador de componentes DOSBox ISA Lab para Proteus 8
-echo ============================================================
-echo.
+set "SILENT=0"
+if /I "%~1"=="/silent" set "SILENT=1"
+
+if "%SILENT%"=="0" (
+    echo ============================================================
+    echo   Instalador de componentes DOSBox ISA Lab para Proteus 8
+    echo ============================================================
+    echo.
+)
 
 set "SRC_DIR=%~dp0"
 set "FOUND=0"
@@ -17,20 +22,20 @@ for %%D in (
 ) do (
     if exist "%%~D\MODELS" (
         if exist "%%~D\LIBRARY" (
-            echo [OK] Proteus encontrado en: %%~D
+            if "%SILENT%"=="0" echo [OK] Proteus encontrado en: %%~D
             copy /Y "%SRC_DIR%EXTBUS8255.DLL" "%%~D\MODELS\EXTBUS8255.DLL" >nul
             if errorlevel 1 (
-                echo [ERROR] No se pudo copiar EXTBUS8255.DLL. Ejecuta como Administrador.
+                if "%SILENT%"=="0" echo [ERROR] No se pudo copiar EXTBUS8255.DLL. Ejecuta como Administrador.
                 set "FAILED=1"
             ) else (
-                echo       -^> EXTBUS8255.DLL instalada en MODELS\
+                if "%SILENT%"=="0" echo       -^> EXTBUS8255.DLL instalada en MODELS\
             )
             copy /Y "%SRC_DIR%DOSBOX_ISA_LAB.LIB" "%%~D\LIBRARY\DOSBOX_ISA_LAB.LIB" >nul
             if errorlevel 1 (
-                echo [ERROR] No se pudo copiar DOSBOX_ISA_LAB.LIB. Ejecuta como Administrador.
+                if "%SILENT%"=="0" echo [ERROR] No se pudo copiar DOSBOX_ISA_LAB.LIB. Ejecuta como Administrador.
                 set "FAILED=1"
             ) else (
-                echo       -^> DOSBOX_ISA_LAB.LIB instalada en LIBRARY\
+                if "%SILENT%"=="0" echo       -^> DOSBOX_ISA_LAB.LIB instalada en LIBRARY\
             )
             set "FOUND=1"
         )
@@ -38,6 +43,9 @@ for %%D in (
 )
 
 if "%FOUND%"=="0" (
+    if "%SILENT%"=="1" (
+        exit /b 0
+    )
     echo [AVISO] No se encontro Proteus 8 en las rutas estandar.
     echo Pega la ruta completa de tu carpeta DATA de Proteus
     echo (ejemplo: D:\Proteus 8 Professional\DATA)
@@ -53,6 +61,8 @@ if "%FOUND%"=="0" (
         set "FAILED=1"
     )
 )
+
+if "%SILENT%"=="1" exit /b %FAILED%
 
 echo.
 if "%FAILED%"=="1" (

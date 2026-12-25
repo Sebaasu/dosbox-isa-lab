@@ -50,21 +50,40 @@ jobs:
         run: |
           mkdir -p pkg/dosbox-isa-lab-windows/proteus pkg/dosbox-isa-lab-windows/ejemplos
           cp src/dosbox.exe pkg/dosbox-isa-lab-windows/
-          ldd src/dosbox.exe | awk '/\/mingw64\/bin\// {print $3}' | sort -u | xargs -r -I{} cp "{}" pkg/dosbox-isa-lab-windows/
           test -f /mingw64/bin/SDL2.dll
-          cp /mingw64/bin/SDL2.dll pkg/dosbox-isa-lab-windows/
+          test -f /mingw64/bin/SDL3.dll
+          cp /mingw64/bin/SDL2.dll /mingw64/bin/SDL3.dll pkg/dosbox-isa-lab-windows/
+          ldd src/dosbox.exe /mingw64/bin/SDL2.dll /mingw64/bin/SDL3.dll \
+            | awk '/\/mingw64\/bin\// {print $3}' | sort -u \
+            | xargs -r -I{} cp -u "{}" pkg/dosbox-isa-lab-windows/
           ls -lh pkg/dosbox-isa-lab-windows/*.dll
           sed 's/^output=openglnb$/output=surface/' dosbox-isa-lab.conf > pkg/dosbox-isa-lab-windows/dosbox-isa-lab.conf
-          cp dist-files/iniciar_dosbox.bat pkg/dosbox-isa-lab-windows/
+          cp dist-files/iniciar_dosbox.bat dist-files/isalab.bat dist-files/isalab_options.bat pkg/dosbox-isa-lab-windows/
           cp dist-files/LEEME_ESTUDIANTES.txt pkg/dosbox-isa-lab-windows/
           cp proteus-vsm/EXTBUS8255.DLL proteus-vsm/DOSBOX_ISA_LAB.LIB proteus-vsm/instalar_proteus.bat pkg/dosbox-isa-lab-windows/proteus/
           cp tools/*.asm tools/extbus_monitor.py pkg/dosbox-isa-lab-windows/ejemplos/
           cd pkg && zip -r ../dosbox-isa-lab-windows.zip dosbox-isa-lab-windows
 
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "0.1.2" }
+          & $iscc "/DMyAppVersion=$ver" "dist-files\isalab_setup.iss"
+          Get-Item "isalab-setup-windows.exe" | Select-Object Name, Length
+
       - uses: actions/upload-artifact@v4
         with:
           name: dosbox-isa-lab-windows
           path: dosbox-isa-lab-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isalab-setup-windows
+          path: isalab-setup-windows.exe
 
   build-linux:
     runs-on: ubuntu-24.04
@@ -93,7 +112,7 @@ jobs:
           fi
           ls -lh pkg/dosbox-isa-lab-linux/lib/
           cp dosbox-isa-lab.conf pkg/dosbox-isa-lab-linux/
-          cp dist-files/iniciar_dosbox.sh pkg/dosbox-isa-lab-linux/
+          cp dist-files/iniciar_dosbox.sh dist-files/instalar.sh dist-files/desinstalar.sh pkg/dosbox-isa-lab-linux/
           cp dist-files/LEEME_ESTUDIANTES.txt pkg/dosbox-isa-lab-linux/
           cp proteus-vsm/EXTBUS8255.DLL proteus-vsm/DOSBOX_ISA_LAB.LIB pkg/dosbox-isa-lab-linux/proteus/
           cp tools/*.asm tools/*.py pkg/dosbox-isa-lab-linux/tools/
@@ -119,12 +138,14 @@ jobs:
         run: |
           if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" \
+              artifacts/isalab-setup-windows/isalab-setup-windows.exe \
               artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
               artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
               --repo "${{ github.repository }}" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
+              artifacts/isalab-setup-windows/isalab-setup-windows.exe \
               artifacts/dosbox-isa-lab-windows/dosbox-isa-lab-windows.zip \
               artifacts/dosbox-isa-lab-linux/dosbox-isa-lab-linux.tar.gz \
               --repo "${{ github.repository }}" \

@@ -4,21 +4,28 @@ Laboratorio basado en **DOSBox SVN** para el aprendizaje de **diseño de interfa
 
 ---
 
-## Instalación rápida para estudiantes (Windows y Linux)
+## Instalación rápida para estudiantes (comando: `isalab`)
 
-No necesitas compilar nada ni dibujar símbolos desde cero:
+No necesitas compilar nada ni dibujar símbolos desde cero. Descarga la última versión desde **[Releases](../../releases)**:
 
-1. **Descarga el paquete** de la última versión en la pestaña **[Releases](../../releases)**:
-   - Windows: `dosbox-isa-lab-windows.zip` (incluye `dosbox.exe`, DLLs, librería de Proteus y ejemplos).
-   - Linux: `dosbox-isa-lab-linux.tar.gz`.
-2. **Descomprime** el archivo (por ejemplo en `C:\dosbox-isa-lab`).
-3. **Instala el componente en Proteus 8** (solo la primera vez):
-   - Entra a la carpeta `proteus\` y haz clic derecho en **`instalar_proteus.bat`** → *Ejecutar como administrador* (copia `EXTBUS8255.DLL` a `MODELS\` y `DOSBOX_ISA_LAB.LIB` a `LIBRARY\`).
-4. **Arranca DOSBox ISA Lab**:
-   - Haz doble clic en **`iniciar_dosbox.bat`** (en Linux: `./iniciar_dosbox.sh`).
-   - El Intel 8255A virtual queda activo en los puertos `300h..303h` escuchando en `127.0.0.1:4242`.
-5. **Conecta en Proteus**:
-   - Presiona `P` (*Pick Devices*), busca **`DOSBOX_8255_DB25`**, colócalo en tu esquemático y dale **Play**.
+### Windows (recomendado)
+1. Descarga y ejecuta **`isalab-setup-windows.exe`**.
+2. El asistente instala:
+   - DOSBox ISA Lab + el comando **`isalab`** en tu `PATH`.
+   - Acceso directo **`DOSBox ISA Lab Options`** en el menú Inicio (abre `%APPDATA%\isalab\isalab.conf` en texto, igual que el DOSBox clásico).
+   - El componente **`DOSBOX_8255_DB25`** (`EXTBUS8255.DLL` + `DOSBOX_ISA_LAB.LIB`) en Proteus 8 (también queda disponible `proteus\instalar_proteus.bat` por si quieres instalarlo manualmente luego).
+3. *(Respaldo portable)*: si un PC bloquea instaladores, usa `dosbox-isa-lab-windows.zip`.
+
+### Linux (sin `sudo`)
+1. Descarga y descomprime **`dosbox-isa-lab-linux.tar.gz`**.
+2. Ejecuta `./instalar.sh`:
+   - Instala el comando global **`isalab`** en `~/.local/bin/isalab` y la entrada de menú.
+   - Crea tu configuración editable en **`~/.config/isalab/isalab.conf`**.
+   - Incluye `./desinstalar.sh` para revertir todo limpiamente.
+
+### Uso en Proteus 8
+1. Abre **`isalab`** (arranca el Intel 8255A virtual en `300h..303h`, TCP `127.0.0.1:4242`).
+2. En Proteus presiona `P` (*Pick Devices*), busca **`DOSBOX_8255_DB25`**, conéctalo y dale **Play**.
 
 ---
 
